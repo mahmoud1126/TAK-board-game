@@ -1,0 +1,13 @@
+# Ignore virtual environments and Python cache
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Ignore editor and OS files
+.vscode/
+.idea/
+.DS_Store
+*.zip
