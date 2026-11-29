@@ -3,15 +3,35 @@ class Board:
         stone_counts = {5:21, 6:30}
 
         n = stone_counts[size]
+        # m is capstone count
         m = 1 
 
         self.size = size
         self.turn = 'W'
+        # turn number, first turn = 0, second turn = 1 and so on
         self.ply = 0
         self.grid = [[[]for j in range(size)] for i in range(size)]
         self.stones = {'W' : n, 'B' : n}
         self.caps = {'W': m, 'B' : m}
 
+    # class methods are like overloading constructors
+    # cls refers to the board 
+    @classmethod
+    def from_tps(cls, tps_str) -> "Board":
+        parts = tps_str.strip().split()
+        rows_part, turn_part, move_part = parts[0], parts[1], parts[2]
+        
+        row_strings = rows_part.split('/')
+        size = len(row_strings)
+        board = cls(size = size)
+
+        board.turn = 'W' if turn_part == '1' else 'B'
+        move_num = int(move_part)
+        board.ply = (move_num - 1) * 2 + (0 if board.turn == 'W' else 1)
+
+        return board
+
+    
     def top(self, row, col):
         if len(self.grid[row][col][-1]) == 0:
             return self.grid[row][col][-1]
@@ -27,9 +47,6 @@ class Board:
         new_board.turn = self.turn.copy()
         return new_board
 
-    @classmethod
-    def from_tps(cls, tps_str = "str") -> "Board":
-        ...
         
 
     
