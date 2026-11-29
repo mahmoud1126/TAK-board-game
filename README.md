@@ -21,3 +21,17 @@ Before you try the game, watch this short tutorial to understand stack movement,
    ```bash
    pip install -r requirements.txt
    ```
+
+# Commit conventions to use: 
+```
+1) feat(feature): 
+when adding new code or a new feature.
+2) fix: 
+fixing a bug or an issue.
+3) perf(performance): 
+Use this when your code change makes the program run faster or use less memory.
+4) style(formatting): 
+5) chore(maintainance): 
+Use this for background tasks that don't change the actual Python source code, like updating .gitignore, requirements.txt, or Docker configs.Example: chore: pin scikit-learn to version 1.4.2
+formatted existing code.
+```
