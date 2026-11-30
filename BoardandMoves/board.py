@@ -16,6 +16,14 @@ class Board:
 
     # class methods are like overloading constructors
     # cls refers to the board 
+    '''
+    "x5/x2,1,2S,x/x,12C,x3/x5/2,x4 1 7"
+     x means empty, the number signifies the empty rows and columns 
+     if it is not X that means that this blocks has a stack lying on it, 1 for white, 2 for black
+     C -> capstone
+     F -> flat
+     S-> wall 
+    '''
     @classmethod
     def from_tps(cls, tps_str) -> "Board":
         parts = tps_str.strip().split()
@@ -29,11 +37,38 @@ class Board:
         move_num = int(move_part)
         board.ply = (move_num - 1) * 2 + (0 if board.turn == 'W' else 1)
 
+        for r in range(len(row_strings)):
+            c = 0
+            # handling empty squares
+            row_str = row_strings[r]
+            for token in row_str.split(','):
+                if token.startswith('x'):
+                    empty_count = 1 if token == 'x' else int(token[1:])
+                    c += empty_count
+                # handling stacks and used squares
+                else:
+                    if token[-1] in ('S', 'C'):
+                        top_kind = token[-1]
+                        digits = token[:-1]
+                    else:
+                        top_kind = 'F'
+                        digits = token
+                    for idx in range(len(digits)):
+                        ch = digits[idx]
+                        colour = 'W' if ch == '1' else 'B'
+
+                        kind = top_kind if idx == len(digits)-1 else 'F'
+                        board.grid[r][c].append((colour, kind))
+
+                        if kind == 'C':
+                            board.caps[colour] -=1
+                        else:
+                            board.stones[colour] -=1
         return board
 
     
     def top(self, row, col):
-        if len(self.grid[row][col][-1]) == 0:
+        if len(self.grid[row][col]) != 0:
             return self.grid[row][col][-1]
         else:
             return None
@@ -43,11 +78,18 @@ class Board:
         new_board.grid = [[stack[:] for stack in row] for row in self.grid]
         new_board.stones = self.stones.copy()
         new_board.caps = self.caps.copy()
-        new_board.ply = self.ply.copy()
-        new_board.turn = self.turn.copy()
+        new_board.ply = self.ply
+        new_board.turn = self.turn
         return new_board
 
-        
+    def show(self):
+        for i in range(self.size):
+            print(i)
+
+# this is just for testing (ignore)    
+# if __name__ == "__main__":
+#     board = Board(5)
+#     new_board = board.copy()
 
     
     
