@@ -55,15 +55,15 @@ class Board:
                         digits = token
                     for idx in range(len(digits)):
                         ch = digits[idx]
-                        colour = 'W' if ch == '1' else 'B'
+                        color = 'W' if ch == '1' else 'B'
 
                         kind = top_kind if idx == len(digits)-1 else 'F'
-                        board.grid[r][c].append((colour, kind))
+                        board.grid[r][c].append((color, kind))
 
                         if kind == 'C':
-                            board.caps[colour] -=1
+                            board.caps[color] -=1
                         else:
-                            board.stones[colour] -=1
+                            board.stones[color] -=1
         return board
 
     
@@ -83,13 +83,32 @@ class Board:
         return new_board
 
     def show(self):
-        for i in range(self.size):
-            print(i)
+        print("    ", end="")
+        for c in range(self.size):
+            print(f"{c:<10}", end="")
+        print()
+
+        for r in range(self.size):
+            print(f"{r:<4}", end="")
+            for c in range(self.size):
+                stack = self.grid[r][c]
+                if len(stack) == 0:
+                    cell_str = '.'
+                else:
+                    pieces = []
+                    for color, kind in stack:
+                        pieces.append(color+kind)
+                    cell_str = ','.join(pieces)
+                print(f"{cell_str:<10}", end = "")
+            print()
+        print(f"Turn: {self.turn} | Ply: {self.ply} | "
+                  f"Stones W:{self.stones['W']} B:{self.stones['B']} | "
+                  f"Caps W:{self.caps['W']} B:{self.caps['B']}")
+                
+        
+        
 
 # this is just for testing (ignore)    
-# if __name__ == "__main__":
-#     board = Board(5)
-#     new_board = board.copy()
-
-    
-    
+if __name__ == "__main__":
+    b = Board.from_tps("x5/x2,1,2S,x/x,12C,x3/x5/2,x4 1 7")
+    b.show()
