@@ -1,0 +1,76 @@
+import heapq 
+from board import Board 
+
+#we used Dijkstra because we have different cost for each square 
+
+def road_distance (board , colour) : 
+    
+    def step_c(row,col): 
+        piece = board.top(row,col) 
+        if piece == None :
+            return 1
+        
+        cl , t = piece
+        if cl == colour and t in ("F" , "C"):
+            return 0 
+        elif cl!= colour and t=="F" :
+            return 2
+        else : return board.size + 1  
+
+
+    size = board.size
+    #this function help me to check the frontier of the squar that I stand in and I use it to add the new values to frontier 
+    def neighbors(row , col):
+        cond = [(row-1,col),(row+1,col) , (row, col-1) , (row , col+1) ]
+        result = [] 
+        for r ,c in cond :
+            if 0<=r<size and 0<=c<size :
+                result.append((r,c)) 
+        return result 
+
+    frontier = [] 
+    expl_cost = {} 
+
+    for row in range(size):
+        cost = step_c(row,0)
+        expl_cost[(row,0)] = cost 
+        heapq.heappush(frontier,(cost ,row ,0)) 
+
+    lr_cost = float("inf")
+    while len(frontier)>0:
+        cost , row , col = heapq.heappop(frontier)
+
+        if cost > expl_cost[row,col] :
+            continue
+        if col == size-1 :
+            lr_cost = cost
+            break
+
+        for n_row, n_col in neighbors(row ,col): 
+            new_cost = cost + step_c(n_row, n_col)
+            if (n_row, n_col) not in expl_cost or new_cost<expl_cost[n_row, n_col] :
+                expl_cost[n_row,n_col] = new_cost 
+                heapq.heappush(frontier,(new_cost,n_row,n_col)) 
+   
+    frontier_tb= []
+    expl_cost_tb = {}
+    for col in range (size):
+        cost = step_c(0,col)
+        expl_cost_tb[(0,col)] = cost
+        heapq.heappush(frontier_tb,(cost , 0 , col))
+
+    tb_cost = float("inf") 
+    while len(frontier_tb)>0:
+        cost , row , col = heapq.heappop(frontier_tb) 
+        if cost > expl_cost_tb[row , col ]:
+            continue
+        if row == size-1:
+            tb_cost = cost
+            break
+        for n_row , n_col in neighbors(row , col):
+            new_cost=cost + step_c(n_row , n_col)
+            if (n_row, n_col) not in expl_cost_tb or new_cost<expl_cost_tb[n_row, n_col]:
+                expl_cost_tb[n_row, n_col] = new_cost
+                heapq.heappush(frontier_tb,(new_cost,n_row,n_col))
+
+    return min(tb_cost,lr_cost) 
