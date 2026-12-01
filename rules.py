@@ -62,17 +62,15 @@ def has_road(b: Board, color: str) -> bool:
 
 def count_flats(board) :
     counter = {"W" : 0 , "B" : 0}
-    for row in range(board.size) :
-        for col in range(board.size) :
-            x = board.top(row, col) 
+    for r in range(board.size) :
+        for c in range(board.size) :
+            x = board.top(r, c) 
             if x == None :
                 continue
             colour , kind = x 
             if kind == "F" :
                 counter[colour] +=1 
     return counter
-
-
 
 if __name__ == "__main__":
     tests = [
