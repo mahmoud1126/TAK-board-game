@@ -203,5 +203,47 @@ def alphabeta(board, depth, alpha, beta, me):
                 break
 
         return best
+
+
+def best_move(board, depth, use_alphabeta=True, use_ordering=True):
+
+    me = board.turn
+    moves = generate_moves(board) 
+
+    if use_alphabeta and use_ordering :
+        moves = order_moves(board,moves)
+
+    best_score = -float("inf")
+    chosen = moves[0]
+    alpha,beta = -float("inf"),float("inf")
+
+    for mv in moves :
+        nxt = apply_move(board ,mv)
+
+        if use_alphabeta :
+         score = alphabeta(nxt ,depth -1 ,alpha ,beta ,me)
+         if score >alpha :
+             alpha = score
+
+        else:
+            score = minimax(nxt, depth - 1, me) 
+        if score > best_score :
+            best_score = score 
+            chosen = mv 
+            
+    return chosen 
+        
+          
+          
+    
+
+    
+
+
+
+
+
+
+
     
 
