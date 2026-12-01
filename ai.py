@@ -92,3 +92,48 @@ def evaluate(board , me ):
     socre = 10* (road_distance(board , opp) - road_distance(board , me))
     score += 2* (flats(me)-flats(opp))
     return socre 
+
+
+NODES_VISITED = 0
+
+def minimax(board, depth, me):
+    global NODES_VISITED
+    NODES_VISITED += 1
+
+    opp = "B" if me == "W" else "W"
+    winner = check_winner(board)
+
+    if winner == me:
+        return 10000 + depth
+    elif winner == opp:
+        return -(10000 + depth)
+    elif winner == "draw":
+        return 0
+
+    if depth ==0 :
+        return evaluate(board, me)
+
+    moves = generate_moves(board) 
+
+    if not moves:
+        return evaluate(board, me)
+
+    if board.turn == me :
+        best = -float("inf")
+        for mv in moves :
+            nxt = apply_move(board ,mv)
+            score = minimax(nxt,depth -1,me)
+            if score >best :
+                best = score
+        return best
+    
+    else :
+        best = float("inf")
+        for mv in moves :
+            nxt = apply_move(board,mv)
+            score = minimax (nxt , depth -1,me)
+            if score < best :
+                best = score
+        return best
+
+
