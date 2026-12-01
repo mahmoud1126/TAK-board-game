@@ -1,5 +1,6 @@
 import heapq 
-from board import Board 
+from board import Board
+from r 
 
 #we used Dijkstra because we have different cost for each square 
 
@@ -74,3 +75,13 @@ def road_distance (board , colour) :
                 heapq.heappush(frontier_tb,(new_cost,n_row,n_col))
 
     return min(tb_cost,lr_cost) 
+
+
+def evaluate(board , me ):
+    flats = count_flats(board)
+    if me == "w" :
+        opp = "B"
+    else : opp = "W" 
+    socre = 10* (road_distance(board , opp) - road_distance(board , me))
+    score += 2* (flats(me)-flats(opp))
+    return socre 
