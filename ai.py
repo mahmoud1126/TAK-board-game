@@ -137,3 +137,19 @@ def minimax(board, depth, me):
         return best
 
 
+
+def order_moves (board, moves) :
+    center = board.size // 2 
+
+    def priority(mv):
+        if mv[0] == "move": 
+            return 0
+        r, c = mv[1], mv[2]
+        return 1 + abs(r - center) + abs(c - center)
+
+    return sorted(moves, key=priority)
+
+
+
+    
+
