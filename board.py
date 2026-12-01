@@ -64,6 +64,7 @@ class Board:
                             board.caps[color] -=1
                         else:
                             board.stones[color] -=1
+                    c+=1
         return board
 
     
