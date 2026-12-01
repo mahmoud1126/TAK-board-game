@@ -13,6 +13,17 @@ def is_road_square(b : Board, r, c, color : str):
     else:
         return False
 
+def count_flats(board) :
+    counter = {"W" : 0 , "B" : 0}
+    for row in range(board.size) :
+        for col in range(board.size) :
+            x = board.top(row, col) 
+            if x == None :
+                continue
+            colour , kind = x 
+            if kind == "F" :
+                counter[colour] +=1 
+    return counter
 
 if __name__ == "__main__":
     b = Board.from_tps("x5/x2,1,2S,x/x,12C,x3/x5/2,x4 1 7")
