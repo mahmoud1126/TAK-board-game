@@ -72,6 +72,42 @@ def count_flats(board) :
                 counter[colour] +=1 
     return counter
 
+def check_winner(board: Board):
+    w_road = has_road(board, 'W')
+    b_road = has_road(board, 'B')
+
+    # double-road rule: if both have a road, the player who just moved wins
+    if w_road and b_road:
+        return 'B' if board.turn == 'W' else 'W'
+    if w_road:
+        return 'W'
+    if b_road:
+        return 'B'
+
+    has_empty = False
+    for r in range(board.size):
+        for c in range(board.size):
+            if len(board.grid[r][c]) == 0:
+                has_empty = True
+                break
+        if has_empty:
+            break
+
+    w_out = (board.stones['W'] == 0 and board.caps['W'] == 0)
+    b_out = (board.stones['B'] == 0 and board.caps['B'] == 0)
+
+    if not has_empty or w_out or b_out:
+        flats = count_flats(board)
+        if flats['W'] > flats['B']:
+            return 'W'
+        elif flats['B'] > flats['W']:
+            return 'B'
+        else:
+            return 'draw'
+
+    return None
+
+
 if __name__ == "__main__":
     tests = [
         ("Straight W row", "x5/x5/1,1,1,1,1/x5/x5 2 3", "W", True),
@@ -84,3 +120,10 @@ if __name__ == "__main__":
         b = Board.from_tps(tps)
         got = has_road(b, col)
         print(f"{name}: got={got}, expected={expected} -> {'PASS' if got == expected else 'FAIL'}")
+
+    # quick check_winner tests
+    double_road = Board.from_tps("1,1,1,1,1/2,2,2,2,2/x5/x5/x5 1 6")
+    mid_game = Board.from_tps("x5/x2,1,2S,x/x,12C,x3/x5/2,x4 1 7")
+    print("Double road (turn='W' means B just moved):", check_winner(double_road))
+    print("Mid-game winner:", check_winner(mid_game))
+
