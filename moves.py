@@ -20,7 +20,7 @@ def generate_moves(board):
     size = board.size #Claude : so the loops don't iterate over the whole board everytime
     grid = board.grid #Claude : so the loops don't iterate over the whole board everytime
 
-    if (board.ply < 2) :
+    if (board.ply < 2): #base case
         for r in range(size):
             for c in range(size):
                 if (not grid[r][c]):
@@ -69,3 +69,49 @@ def generate_moves(board):
                                 moves.append(("move", r, c, (dr,dc), p + (1,)))
 
     return moves
+
+
+def apply_move(board, move):
+
+    nxt = board.copy() #Claude recommendation
+    grid = nxt.grid #Claude recommendation
+
+    if (nxt.turn == "W"):
+        opp = "B"
+    else:
+        opp = "W"
+
+    if (move[0] == "place"):
+        _, r, c, kind = move
+        if (nxt.ply < 2):
+            owner = opp
+        else:
+            owner = nxt.turn
+        if (kind == "C"):
+            nxt.caps[owner] -= 1
+        else:
+            nxt.stones[owner] -= 1
+        grid[r][c].append((owner, kind))
+    else:
+        _, r, c, (dr, dc), drops = move
+        k = sum(drops)
+        hand = grid[r][c][-k:]
+        del grid[r][c][-k:]
+        cr, cc = r, c
+        for d in drops:
+            cr, cc = cr + dr, cc + dc
+            dropped = hand[:d]
+            hand = hand[d:]
+            dest = grid[cr][cc]
+            if (dest and dest[-1][1] == "S"):
+                wc = dest[-1][0]
+                dest[-1] = (wc, "F")
+            dest.extend(dropped)
+
+    nxt.ply += 1
+    nxt.turn = opp
+    return nxt
+
+
+
+
