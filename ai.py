@@ -89,9 +89,9 @@ def evaluate(board , me ):
 # (to be able to rotate over the wall he needs 3 flats 
 # and already has one that he needs to continue the route before I add the wall so now I will only need to add 2 )
 # 20 > 12 so ai will chooses the wall 
-    socre = 10* (road_distance(board , opp) - road_distance(board , me))
+    score = 10* (road_distance(board , opp) - road_distance(board , me))
     score += 2* (flats(me)-flats(opp))
-    return socre 
+    return score 
 
 
 NODES_VISITED = 0
@@ -138,16 +138,16 @@ def minimax(board, depth, me):
 
 
 
-def order_moves (board, moves) :
-    center = board.size // 2 
+# def order_moves (board, moves) :
+#     center = board.size // 2 
 
-    def priority(mv):
-        if mv[0] == "move": 
-            return 0
-        r, c = mv[1], mv[2]
-        return 1 + abs(r - center) + abs(c - center)
+#     def priority(mv):
+#         if mv[0] == "move": 
+#             return 0
+#         r, c = mv[1], mv[2]
+#         return 1 + abs(r - center) + abs(c - center)
 
-    return sorted(moves, key=priority)
+#     return sorted(moves, key=priority)
 
 
 
@@ -205,13 +205,18 @@ def alphabeta(board, depth, alpha, beta, me):
         return best
 
 
-def best_move(board, depth, use_alphabeta=True, use_ordering=True):
+# def best_move(board, depth, use_alphabeta=True, use_ordering=True):
+
+#     me = board.turn
+#     moves = generate_moves(board) 
+
+#     if use_alphabeta and use_ordering :
+#         moves = order_moves(board,moves)
+
+def best_move(board, depth, use_alphabeta=True):
 
     me = board.turn
-    moves = generate_moves(board) 
-
-    if use_alphabeta and use_ordering :
-        moves = order_moves(board,moves)
+    moves = generate_moves(board)
 
     best_score = -float("inf")
     chosen = moves[0]
@@ -232,18 +237,3 @@ def best_move(board, depth, use_alphabeta=True, use_ordering=True):
             chosen = mv 
             
     return chosen 
-        
-          
-          
-    
-
-    
-
-
-
-
-
-
-
-    
-
