@@ -2,42 +2,17 @@ import random
 from board import Board
 from rules import check_winner
 
-# use Team B's modules if merged; otherwise temporary placement stub so you can test right now
+# use Team B's modules if merged; otherwise use gui's full fallback
 try:
     from moves import generate_moves, apply_move
 except ImportError:
-    def generate_moves(board: Board):
-        moves = []
-        for r in range(board.size):
-            for c in range(board.size):
-                if len(board.grid[r][c]) == 0:
-                    if board.ply < 2:
-                        moves.append(('place', r, c, 'F'))
-                    else:
-                        if board.stones[board.turn] > 0:
-                            moves.append(('place', r, c, 'F'))
-                            moves.append(('place', r, c, 'S'))
-                        if board.caps[board.turn] > 0:
-                            moves.append(('place', r, c, 'C'))
-        return moves
-
-    def apply_move(board: Board, move):
-        nxt = board.copy()
-        if move[0] == 'place':
-            _, r, c, kind = move
-            owner = ('B' if nxt.turn == 'W' else 'W') if nxt.ply < 2 else nxt.turn
-            if kind == 'C':
-                nxt.caps[owner] -= 1
-            else:
-                nxt.stones[owner] -= 1
-            nxt.grid[r][c].append((owner, kind))
-        nxt.ply += 1
-        nxt.turn = 'B' if nxt.turn == 'W' else 'W'
-        return nxt
+    from gui import generate_moves, apply_move
 
 try:
     from players import random_player, human_player, make_ai_player
 except ImportError:
+    from gui import compute_ai_move
+
     def random_player(board: Board):
         return random.choice(generate_moves(board))
 
@@ -52,12 +27,7 @@ except ImportError:
             print("Invalid choice, try again.")
 
     def make_ai_player(depth = 2, use_alphabeta = True, use_ordering = True):
-        # falls back to random until Team C's ai.py is merged
-        try:
-            from ai import best_move
-            return lambda b: best_move(b, depth, use_alphabeta, use_ordering)
-        except ImportError:
-            return random_player
+        return lambda b: compute_ai_move(b, depth)
 
 
 def play_game(white_player, black_player, size = 5, verbose = True, max_plies = 300):

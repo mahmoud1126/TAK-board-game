@@ -1,6 +1,7 @@
 import heapq 
 from board import Board
 from rules import count_flats
+from rules import check_winner
 
 #we used Dijkstra because we have different cost for each square 
 
@@ -79,7 +80,7 @@ def road_distance (board , colour) :
 
 def evaluate(board , me ):
     flats = count_flats(board)
-    if me == "w" :
+    if me == "W" :
         opp = "B"
     else : opp = "W" 
 # we *10 road_distance and *2 flats to make blocking roads more important than collecting flats.
@@ -90,7 +91,7 @@ def evaluate(board , me ):
 # and already has one that he needs to continue the route before I add the wall so now I will only need to add 2 )
 # 20 > 12 so ai will chooses the wall 
     score = 10* (road_distance(board , opp) - road_distance(board , me))
-    score += 2* (flats(me)-flats(opp))
+    score += 2* (flats[me]-flats[opp])
     return score 
 
 
