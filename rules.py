@@ -60,50 +60,47 @@ def has_road(b: Board, color: str) -> bool:
                     visited.add((nr, nc))
     return False
 
-def count_flats(board) :
-    counter = {"W" : 0 , "B" : 0}
-    for r in range(board.size) :
-        for c in range(board.size) :
-            x = board.top(r, c) 
-            if x == None :
-                continue
-            colour , kind = x 
-            if kind == "F" :
-                counter[colour] +=1 
-    return counter
+def count_flats(board: Board) -> dict[str, int]:
+    counts = {"W": 0, "B": 0}
+    for row in board.grid:
+      for stack in row:
+        if stack:
+          colour, kind = stack[-1]
+          if kind == "F":
+              counts[colour] += 1
 
-def check_winner(board: Board):
-    w_road = has_road(board, 'W')
-    b_road = has_road(board, 'B')
+    return counts
 
-    # double-road rule: if both have a road, the player who just moved wins
-    if w_road and b_road:
-        return 'B' if board.turn == 'W' else 'W'
-    if w_road:
-        return 'W'
-    if b_road:
-        return 'B'
+def check_winner(board: Board) -> str | None:
+    white_road = has_road(board, "W")
+    black_road = has_road(board, "B")
 
-    has_empty = False
-    for r in range(board.size):
-        for c in range(board.size):
-            if len(board.grid[r][c]) == 0:
-                has_empty = True
-                break
-        if has_empty:
-            break
+    if white_road and black_road:
+        return "B" if board.turn == "W" else "W"
 
-    w_out = (board.stones['W'] == 0 and board.caps['W'] == 0)
-    b_out = (board.stones['B'] == 0 and board.caps['B'] == 0)
+    if white_road:
+        return "W"
+    if black_road:
+        return "B"
 
-    if not has_empty or w_out or b_out:
+    board_full = all(
+        stack
+        for row in board.grid
+        for stack in row
+    )
+    a_player_has_no_pieces = any(
+        board.stones[colour] == 0 and board.caps[colour] == 0
+        for colour in ("W", "B")
+    )
+
+    if board_full or a_player_has_no_pieces:
         flats = count_flats(board)
-        if flats['W'] > flats['B']:
-            return 'W'
-        elif flats['B'] > flats['W']:
-            return 'B'
-        else:
-            return 'draw'
+
+        if flats["W"] > flats["B"]:
+            return "W"
+        if flats["B"] > flats["W"]:
+            return "B"
+        return "draw"
 
     return None
 
