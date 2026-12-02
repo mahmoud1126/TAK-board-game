@@ -1,7 +1,7 @@
 import heapq 
 from board import Board
 from rules import count_flats
-
+from moves import generate_moves
 #we used Dijkstra because we have different cost for each square 
 
 def road_distance (board , colour) : 
