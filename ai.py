@@ -1,6 +1,9 @@
 import heapq 
 from board import Board
+from rules import check_winner
 from rules import count_flats
+from moves import generate_moves
+from moves import apply_move 
 
 #we used Dijkstra because we have different cost for each square 
 
@@ -79,7 +82,7 @@ def road_distance (board , colour) :
 
 def evaluate(board , me ):
     flats = count_flats(board)
-    if me == "w" :
+    if me == "W" :
         opp = "B"
     else : opp = "W" 
 # we *10 road_distance and *2 flats to make blocking roads more important than collecting flats.
@@ -90,7 +93,7 @@ def evaluate(board , me ):
 # and already has one that he needs to continue the route before I add the wall so now I will only need to add 2 )
 # 20 > 12 so ai will chooses the wall 
     score = 10* (road_distance(board , opp) - road_distance(board , me))
-    score += 2* (flats(me)-flats(opp))
+    score += 2* (flats[me]-flats[opp])
     return score 
 
 
@@ -135,19 +138,6 @@ def minimax(board, depth, me):
             if score < best :
                 best = score
         return best
-
-
-
-# def order_moves (board, moves) :
-#     center = board.size // 2 
-
-#     def priority(mv):
-#         if mv[0] == "move": 
-#             return 0
-#         r, c = mv[1], mv[2]
-#         return 1 + abs(r - center) + abs(c - center)
-
-#     return sorted(moves, key=priority)
 
 
 
@@ -205,13 +195,6 @@ def alphabeta(board, depth, alpha, beta, me):
         return best
 
 
-# def best_move(board, depth, use_alphabeta=True, use_ordering=True):
-
-#     me = board.turn
-#     moves = generate_moves(board) 
-
-#     if use_alphabeta and use_ordering :
-#         moves = order_moves(board,moves)
 
 def best_move(board, depth, use_alphabeta=True):
 

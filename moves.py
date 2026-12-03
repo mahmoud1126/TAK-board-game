@@ -28,7 +28,7 @@ def generate_moves(board):
         return moves
 
     turn = board.turn #Claude : so the loops don't iterate over the whole board everytime
-    has_stones = board.stone[turn] > 0 #Claude : so the loops don't iterate over the whole board everytime
+    has_stones = board.stones[turn] > 0 #Claude : so the loops don't iterate over the whole board everytime
     has_caps = board.caps[turn] > 0 #Claude : so the loops don't iterate over the whole board everytime
 
     for r in range(size):
@@ -58,6 +58,7 @@ def generate_moves(board):
                         nr, nc = nr + dr, nc + dc
                     else:
                         blocker = target[1]
+                        break
 
                 for k in range(1, carry_limit + 1):
                     for p in drop_patterns(k, room):
