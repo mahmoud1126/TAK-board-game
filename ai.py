@@ -1,7 +1,9 @@
 import heapq 
 from board import Board
-from rules import count_flats
 from rules import check_winner
+from rules import count_flats
+from moves import generate_moves
+from moves import apply_move 
 
 #we used Dijkstra because we have different cost for each square 
 
@@ -139,19 +141,6 @@ def minimax(board, depth, me):
 
 
 
-# def order_moves (board, moves) :
-#     center = board.size // 2 
-
-#     def priority(mv):
-#         if mv[0] == "move": 
-#             return 0
-#         r, c = mv[1], mv[2]
-#         return 1 + abs(r - center) + abs(c - center)
-
-#     return sorted(moves, key=priority)
-
-
-
 def alphabeta(board, depth, alpha, beta, me):
     global NODES_VISITED
     NODES_VISITED += 1
@@ -206,13 +195,6 @@ def alphabeta(board, depth, alpha, beta, me):
         return best
 
 
-# def best_move(board, depth, use_alphabeta=True, use_ordering=True):
-
-#     me = board.turn
-#     moves = generate_moves(board) 
-
-#     if use_alphabeta and use_ordering :
-#         moves = order_moves(board,moves)
 
 def best_move(board, depth, use_alphabeta=True):
 

@@ -1,38 +1,10 @@
-import random
 from board import Board
 from rules import check_winner
-
-# use Team B's modules if merged; otherwise use gui's full fallback
-try:
-    from moves import generate_moves, apply_move
-except ImportError:
-    from gui import generate_moves, apply_move
-
-try:
-    from players import random_player, human_player, make_ai_player
-except ImportError:
-    from gui import compute_ai_move
-
-    def random_player(board: Board):
-        return random.choice(generate_moves(board))
-
-    def human_player(board: Board):
-        moves = generate_moves(board)
-        for i in range(len(moves)):
-            print(f"{i}: {moves[i]}")
-        while True:
-            choice = input("Pick move number: ")
-            if choice.isdigit() and 0 <= int(choice) < len(moves):
-                return moves[int(choice)]
-            print("Invalid choice, try again.")
-
-    def make_ai_player(depth = 2, use_alphabeta = True, use_ordering = True):
-        return lambda b: compute_ai_move(b, depth)
+from moves import apply_move
+from players import random_player, human_player, make_ai_player
 
 
 def play_game(white_player, black_player, size=5, verbose=True, max_plies=300):
-    from moves import apply_move
-
     board = Board(size)
     for _ in range(max_plies):
         if verbose:
@@ -43,10 +15,7 @@ def play_game(white_player, black_player, size=5, verbose=True, max_plies=300):
             white_player if board.turn == "W" else black_player
         )
         move = current_player(board)
-        apply_move(board, move)
-
-        board.turn = "B" if board.turn == "W" else "W"
-        board.ply += 1
+        board = apply_move(board, move)
 
         winner = check_winner(board)
         if winner is not None:
@@ -61,6 +30,8 @@ def play_game(white_player, black_player, size=5, verbose=True, max_plies=300):
 
 
 def main():
+    ai_player = make_ai_player()
+
     while True:
         print("\nTak")
         print("1) Human vs AI (CLI)")
