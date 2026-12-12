@@ -27,7 +27,7 @@ def human_player(board):
         print("Invalid choice, try again.")
 
 
-def make_ai_player(depth=2, use_alphabeta=True, use_ordering=True):
+def make_ai_player(depth=2, use_alphabeta=True, heuristic=1):
     try:
         from ai import best_move
     except ImportError:
@@ -35,6 +35,6 @@ def make_ai_player(depth=2, use_alphabeta=True, use_ordering=True):
         return random_player
 
     def player(board):
-        return best_move(board, depth, use_alphabeta)
+        return best_move(board, depth, use_alphabeta, heuristic)
 
     return player

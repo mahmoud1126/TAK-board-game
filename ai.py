@@ -97,9 +97,45 @@ def evaluate(board , me ):
     return score 
 
 
-NODES_VISITED = 0
+def evaluate_1 (board , me ):
 
-def minimax(board, depth, me):
+    PIECE_WEIGHTS = {"F": 3, "C": 5, "S": 1}
+    size = board.size
+    score = 0 
+
+    for r in range(size):
+        for c in range(size):
+            stack = board.grid[r][c] 
+            if len(stack) == 0:
+                continue 
+
+            t_color, t_kind = stack[-1] 
+            sq_score = PIECE_WEIGHTS[t_kind] 
+
+            if t_kind in ("F" , "C"):
+                sq_score+= min(r, size - 1 - r) + min(c, size - 1 - c)
+
+            for nt_color , nt_kind in stack [:-1]  : 
+                if nt_color == t_color:
+                    sq_score+=2 
+                else: sq_score-=1
+
+            if t_color==me:
+                score+=sq_score
+            else: score-=sq_score
+    return score 
+
+
+NODES_VISITED = 0
+LAST_SCORE = 0
+
+def run_heuristic(board, me, heuristic=1):
+    if heuristic == 1:
+        return evaluate(board, me)
+    else:
+        return evaluate_1(board, me)
+
+def minimax(board, depth, me, heuristic=1):
     global NODES_VISITED
     NODES_VISITED += 1
 
@@ -114,18 +150,18 @@ def minimax(board, depth, me):
         return 0
 
     if depth ==0 :
-        return evaluate(board, me)
+        return run_heuristic(board, me, heuristic)
 
     moves = generate_moves(board) 
 
     if not moves:
-        return evaluate(board, me)
+        return run_heuristic(board, me, heuristic)
 
     if board.turn == me :
         best = -float("inf")
         for mv in moves :
             nxt = apply_move(board ,mv)
-            score = minimax(nxt,depth -1,me)
+            score = minimax(nxt,depth -1,me,heuristic)
             if score >best :
                 best = score
         return best
@@ -134,14 +170,14 @@ def minimax(board, depth, me):
         best = float("inf")
         for mv in moves :
             nxt = apply_move(board,mv)
-            score = minimax (nxt , depth -1,me)
+            score = minimax (nxt , depth -1,me,heuristic)
             if score < best :
                 best = score
         return best
 
 
 
-def alphabeta(board, depth, alpha, beta, me):
+def alphabeta(board, depth, alpha, beta, me, heuristic=1):
     global NODES_VISITED
     NODES_VISITED += 1
 
@@ -156,18 +192,18 @@ def alphabeta(board, depth, alpha, beta, me):
         return 0
 
     if depth ==0 :
-        return evaluate(board, me)
+        return run_heuristic(board, me, heuristic)
 
     moves = generate_moves(board) 
 
     if not moves:
-        return evaluate(board, me)
+        return run_heuristic(board, me, heuristic)
 
     if board.turn == me :
         best = -float("inf")
         for mv in moves :
             nxt = apply_move(board ,mv)
-            score = alphabeta(nxt ,depth -1 ,alpha ,beta ,me)
+            score = alphabeta(nxt ,depth -1 ,alpha ,beta ,me,heuristic)
 
             if score >best :
                 best = score
@@ -183,7 +219,7 @@ def alphabeta(board, depth, alpha, beta, me):
         best = float("inf")
         for mv in moves :
             nxt = apply_move(board,mv)
-            score = alphabeta (nxt , depth -1,alpha,beta,me)
+            score = alphabeta (nxt , depth -1,alpha,beta,me,heuristic)
 
             if score < best :
                 best = score
@@ -196,7 +232,8 @@ def alphabeta(board, depth, alpha, beta, me):
 
 
 
-def best_move(board, depth, use_alphabeta=True):
+def best_move(board, depth, use_alphabeta=True, heuristic=1):
+    global LAST_SCORE
 
     me = board.turn
     moves = generate_moves(board)
@@ -209,14 +246,15 @@ def best_move(board, depth, use_alphabeta=True):
         nxt = apply_move(board ,mv)
 
         if use_alphabeta :
-         score = alphabeta(nxt ,depth -1 ,alpha ,beta ,me)
-         if score >alpha :
-             alpha = score
+            score = alphabeta(nxt ,depth -1 ,alpha ,beta ,me, heuristic)
+            if score >alpha :
+                alpha = score
 
         else:
-            score = minimax(nxt, depth - 1, me) 
+            score = minimax(nxt, depth - 1, me, heuristic) 
         if score > best_score :
             best_score = score 
             chosen = mv 
-            
+
+    LAST_SCORE = best_score
     return chosen 
