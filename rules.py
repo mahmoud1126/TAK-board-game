@@ -118,7 +118,6 @@ if __name__ == "__main__":
         got = has_road(b, col)
         print(f"{name}: got={got}, expected={expected} -> {'PASS' if got == expected else 'FAIL'}")
 
-    # quick check_winner tests
     double_road = Board.from_tps("1,1,1,1,1/2,2,2,2,2/x5/x5/x5 1 6")
     mid_game = Board.from_tps("x5/x2,1,2S,x/x,12C,x3/x5/2,x4 1 7")
     print("Double road (turn='W' means B just moved):", check_winner(double_road))

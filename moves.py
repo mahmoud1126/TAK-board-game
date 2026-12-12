@@ -1,7 +1,7 @@
 from functools import lru_cache
 DIRECTIONS = ((-1,0),(1,0),(0,-1),(0,1))
 
-@lru_cache(maxsize=None) #Claude recommendation: for caching the (k,room) values so the fucntion doesn't have to recurse everytime it is called
+@lru_cache(maxsize=None)
 def drop_patterns(k, room):
     if (k == 0):
         return ((),) # ragga3 tuple fadia (squares mngher stacks)
@@ -11,25 +11,25 @@ def drop_patterns(k, room):
     for first in range(1, k+1):
         for rest in drop_patterns(k-first, room-1):
             patterns.append((first,) + rest)
-    return tuple(patterns) #Claude recommendation: lru_cache gives every caller the same object back. If that object is a list and any caller ever calls .append() on it, the cached answer is corrupted for the rest of the program. Return a tuple so nobody can change it.
+    return tuple(patterns)
 
 
 def generate_moves(board):
 
     moves = []
-    size = board.size #Claude : so the loops don't iterate over the whole board everytime
-    grid = board.grid #Claude : so the loops don't iterate over the whole board everytime
+    size = board.size
+    grid = board.grid
 
-    if (board.ply < 2): #base case
+    if (board.ply < 2):
         for r in range(size):
             for c in range(size):
                 if (not grid[r][c]):
                     moves.append(("place", r, c, "F"))
         return moves
 
-    turn = board.turn #Claude : so the loops don't iterate over the whole board everytime
-    has_stones = board.stones[turn] > 0 #Claude : so the loops don't iterate over the whole board everytime
-    has_caps = board.caps[turn] > 0 #Claude : so the loops don't iterate over the whole board everytime
+    turn = board.turn
+    has_stones = board.stones[turn] > 0
+    has_caps = board.caps[turn] > 0
 
     for r in range(size):
         for c in range(size):
@@ -74,8 +74,8 @@ def generate_moves(board):
 
 def apply_move(board, move):
 
-    nxt = board.copy() #Claude recommendation
-    grid = nxt.grid #Claude recommendation
+    nxt = board.copy()
+    grid = nxt.grid
 
     if (nxt.turn == "W"):
         opp = "B"
