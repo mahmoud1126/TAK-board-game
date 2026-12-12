@@ -19,21 +19,18 @@ class TakGUI:
 
         self.board = Board(5)
         self.legal_moves = []
-        # interactive PlayTak-style step-by-step stack drop state:
-        # None, or {'origin': (r, c), 'carry': k, 'dir': None or (dr, dc), 'drops': [...]}
         self.move_state = None
         self.inspected_rc = None
 
         self.ai_thinking = False
         self.ai_result = None
         self.game_over = False
-        self.game_id = 0  # increments on New Game / Size Change so old AI threads are ignored
+        self.game_id = 0
 
         self._build_layout()
         self.new_game()
 
     def _build_layout(self):
-        # left: resizable board canvas (starts at 500x500)
         self.canvas = tk.Canvas(
             self.root,
             width=self.canvas_px,
@@ -47,26 +44,22 @@ class TakGUI:
         self.canvas.bind('<Button-3>', lambda e: self.cancel_stack_move())
         self.canvas.bind('<Configure>', self.on_canvas_resize)
 
-        # right: control sidebar frame
         self.sidebar = tk.Frame(self.root, width=250, padx=10, pady=10)
         self.sidebar.pack(side=tk.RIGHT, fill=tk.Y)
         self.sidebar.pack_propagate(False)
 
-        # board size selector (always starts a fresh game of the chosen size)
         tk.Label(self.sidebar, text="Board Size:", font=('Arial', 10, 'bold')).pack(anchor='w')
         size_frame = tk.Frame(self.sidebar)
         size_frame.pack(anchor='w', pady=(0, 8))
         tk.Radiobutton(size_frame, text="5x5", variable=self.size_var, value=5, command=self.new_game).pack(side=tk.LEFT)
         tk.Radiobutton(size_frame, text="6x6", variable=self.size_var, value=6, command=self.new_game).pack(side=tk.LEFT)
 
-        # AI depth selector
         tk.Label(self.sidebar, text="AI Depth:", font=('Arial', 10, 'bold')).pack(anchor='w')
         depth_frame = tk.Frame(self.sidebar)
         depth_frame.pack(anchor='w', pady=(0, 8))
         for d in (1, 2, 3):
             tk.Radiobutton(depth_frame, text=str(d), variable=self.depth_var, value=d).pack(side=tk.LEFT)
 
-        # piece type selector
         tk.Label(self.sidebar, text="Place Piece:", font=('Arial', 10, 'bold')).pack(anchor='w')
         piece_frame = tk.Frame(self.sidebar)
         piece_frame.pack(anchor='w', pady=(0, 8))
@@ -74,14 +67,11 @@ class TakGUI:
         tk.Radiobutton(piece_frame, text="Wall", variable=self.piece_var, value='S').pack(side=tk.LEFT)
         tk.Radiobutton(piece_frame, text="Capstone", variable=self.piece_var, value='C').pack(side=tk.LEFT)
 
-        # new game button
         tk.Button(self.sidebar, text="New Game", width=24, command=self.new_game).pack(pady=(4, 10))
 
-        # reserve counts label
         self.reserves_label = tk.Label(self.sidebar, text="", justify=tk.LEFT, font=('Arial', 9))
         self.reserves_label.pack(anchor='w', pady=(0, 8))
 
-        # status label
         self.status_label = tk.Label(
             self.sidebar,
             text="",
@@ -92,16 +82,13 @@ class TakGUI:
         )
         self.status_label.pack(anchor='w', pady=(0, 8))
 
-        # quick action buttons during stack move (Drop Rest Here / Cancel)
         self.action_frame = tk.Frame(self.sidebar)
         self.action_frame.pack(anchor='w', fill=tk.X, pady=(0, 8))
 
-        # selected stack viewer (bottom-to-top list)
         tk.Label(self.sidebar, text="Selected Stack (bottom -> top):", font=('Arial', 9, 'bold')).pack(anchor='w')
         self.stack_listbox = tk.Listbox(self.sidebar, height=7, width=28, font=('Courier', 9))
         self.stack_listbox.pack(anchor='w', pady=(2, 6))
 
-        # short controls hint
         hint = (
             "Stack Controls:\n"
             "• Click stack to pick up\n"
@@ -137,7 +124,6 @@ class TakGUI:
             self.update_action_buttons()
             self.redraw()
 
-    # --- Helpers for PlayTak-style click-by-click stack dropping ---
     def _matching_stack_moves(self, origin, carry=None, direction=None):
         sr, sc = origin
         res = []
@@ -152,7 +138,6 @@ class TakGUI:
         return res
 
     def _get_step_targets(self):
-        """Return dict {(r, c): action_tag} for highlighted clickable squares during stack move."""
         if self.move_state is None:
             return {}
 
@@ -162,7 +147,6 @@ class TakGUI:
         drops = self.move_state['drops']
         targets = {}
 
-        # before choosing direction: highlight every valid orthogonal neighbor
         if direction is None:
             for mv in self._matching_stack_moves((sr, sc)):
                 if sum(mv[4]) <= carry:
@@ -170,9 +154,8 @@ class TakGUI:
                     targets[(sr + dr, sc + dc)] = 'first_step'
             return targets
 
-        # after direction is locked: check if we can drop 1 more here and/or step forward
         dr, dc = direction
-        step_idx = len(drops)  # 1-based distance from origin
+        step_idx = len(drops)
         cr, cc = sr + dr * step_idx, sc + dc * step_idx
         candidates = self._matching_stack_moves((sr, sc), carry=carry, direction=direction)
 
@@ -182,17 +165,14 @@ class TakGUI:
 
         for mv in candidates:
             p = mv[4]
-            # can drop 1 more piece on current square `cr, cc`
             if len(p) >= step_idx and p[:step_idx - 1] == prefix and p[step_idx - 1] >= cur_count + 1:
                 targets[(cr, cc)] = 'drop_here'
-            # can step forward to next square and drop 1 piece there
             if len(p) > step_idx and p[:step_idx] == full_drops:
                 targets[(cr + dr, cc + dc)] = 'step_forward'
 
         return targets
 
     def _build_preview_board(self):
-        """Return (board_to_draw, hand_pieces, hand_pos_rc) so drops show live on the board."""
         if self.move_state is None:
             return self.board, [], None
 
@@ -224,7 +204,6 @@ class TakGUI:
         return preview, hand, (cr, cc)
 
     def _can_drop_rest_here(self):
-        """Return complete move tuple if all remaining pieces in hand can be dropped on current square."""
         if self.move_state is None or self.move_state['dir'] is None:
             return None
         sr, sc = self.move_state['origin']
@@ -336,7 +315,6 @@ class TakGUI:
 
                 stack = draw_board.grid[r][c]
                 if len(stack) > 0:
-                    # 1. buried stones as thin horizontal bars along bottom edge
                     buried = stack[:-1]
                     bar_h = max(3, min(6, int(cell * 0.06)))
                     bottom_y = y2 - 4
@@ -351,7 +329,6 @@ class TakGUI:
                         if bottom_y < y1 + cell * 0.55:
                             break
 
-                    # 2. top piece in centre
                     top_color, top_kind = stack[-1]
                     cx = (x1 + x2) / 2
                     cy = (y1 + y2) / 2 - (6 if len(buried) > 0 else 0)
@@ -365,10 +342,8 @@ class TakGUI:
                             font=('Arial', 8, 'bold')
                         )
 
-                # if player is currently holding pieces over this square, show floating hand badge
                 if hand_rc == (r, c) and len(hand) > 0:
                     if len(stack) == 0 and self.move_state['dir'] is None:
-                        # draw lifted stack slightly raised on origin square
                         top_c, top_k = hand[-1]
                         self._draw_piece_shape((x1 + x2) / 2, (y1 + y2) / 2 - 6, cell, top_c, top_k, is_hand=True)
                     self.canvas.create_rectangle(
@@ -420,14 +395,12 @@ class TakGUI:
         if self.game_over or self.ai_thinking or self.board.turn != 'W':
             return
 
-        # --- CASE 1: Stack move is currently in progress ---
         if self.move_state is not None:
             sr, sc = self.move_state['origin']
             carry = self.move_state['carry']
             direction = self.move_state['dir']
             targets = self._get_step_targets()
 
-            # A) Before stepping: clicking origin square again leaves 1 piece behind
             if direction is None and (r, c) == (sr, sc):
                 valid_carries = sorted({sum(mv[4]) for mv in self._matching_stack_moves((sr, sc)) if sum(mv[4]) < carry})
                 if len(valid_carries) > 0:
@@ -438,12 +411,10 @@ class TakGUI:
                 self.redraw()
                 return
 
-            # B) Clicked a highlighted target square!
             if (r, c) in targets:
                 action = targets[(r, c)]
                 if action == 'first_step':
                     dr, dc = r - sr, c - sc
-                    # if current carry exceeds max allowed in this direction (e.g. adjacent wall flatten), clamp carry
                     dir_carries = [sum(mv[4]) for mv in self._matching_stack_moves((sr, sc), direction=(dr, dc)) if sum(mv[4]) <= carry]
                     self.move_state['carry'] = max(dir_carries)
                     self.move_state['dir'] = (dr, dc)
@@ -453,7 +424,6 @@ class TakGUI:
                 elif action == 'step_forward':
                     self.move_state['drops'].append(1)
 
-                # if hand is now empty, complete the move automatically!
                 if sum(self.move_state['drops']) == self.move_state['carry']:
                     final_mv = (
                         'move',
@@ -470,13 +440,11 @@ class TakGUI:
                     self.redraw()
                 return
 
-            # C) If direction hasn't locked yet and user clicks elsewhere, switch cleanly; if mid-drop, ignore stray clicks
             if direction is not None:
                 return
             self.move_state = None
             self.update_action_buttons()
 
-        # --- CASE 2: No stack picked up -> Place on empty OR pick up own stack ---
         stack = self.board.grid[r][c]
         if len(stack) == 0:
             kind = 'F' if self.board.ply < 2 else self.piece_var.get()

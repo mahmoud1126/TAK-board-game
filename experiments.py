@@ -20,14 +20,12 @@ def experiment_1():
         for name, tps in BENCHMARK_POSITIONS:
             board = Board.from_tps(tps)
 
-            # Run Minimax
             ai.NODES_VISITED = 0
             start = time.time()
             ai.best_move(board, depth, use_alphabeta=False)
             mm_time += time.time() - start
             mm_nodes += ai.NODES_VISITED
 
-            # Run Alpha-Beta
             ai.NODES_VISITED = 0
             start = time.time()
             ai.best_move(board, depth, use_alphabeta=True)
