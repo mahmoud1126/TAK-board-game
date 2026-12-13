@@ -47,7 +47,7 @@ def experiment_2():
 
     for h in [1, 2]:
         random.seed(42)
-        print(f"\n--- Heuristic {h} vs Random ---")
+        print(f"Heuristic {h} vs Random ")
         for depth in [1, 2]:
             ai_player = make_ai_player(depth=depth, use_alphabeta=True, heuristic=h)
             wins = 0
