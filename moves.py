@@ -4,7 +4,7 @@ DIRECTIONS = ((-1,0),(1,0),(0,-1),(0,1))
 @lru_cache(maxsize=None)
 def drop_patterns(k, room):
     if (k == 0):
-        return ((),) # ragga3 tuple fadia (squares mngher stacks)
+        return ((),) 
     if (room == 0): 
         return () # ragga3 tuple b zero bs el zero fl tuple b wla haga 3shan keda hya fadia
     patterns = [] 

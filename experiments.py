@@ -89,7 +89,6 @@ def experiment_3():
         draws = 0
 
         for _, tps in openings:
-            # Game A: H1 as White, H2 as Black
             res_a = play_from_board(Board.from_tps(tps), h1_ai, h2_ai)
             if res_a == "W":
                 h1_wins += 1
@@ -98,7 +97,6 @@ def experiment_3():
             else:
                 draws += 1
 
-            # Game B: H2 as White, H1 as Black
             res_b = play_from_board(Board.from_tps(tps), h2_ai, h1_ai)
             if res_b == "W":
                 h2_wins += 1

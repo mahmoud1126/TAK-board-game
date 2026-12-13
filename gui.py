@@ -1,26 +1,96 @@
+import sys
 import tkinter as tk
 import threading
+import ai
 from board import Board
 from rules import check_winner
 from moves import generate_moves, apply_move
-from ai import best_move
+
+
+def _find_winning_road(board: Board, color: str):
+    def is_road(r, c):
+        top = board.top(r, c)
+        return top is not None and top[0] == color and top[1] in ('F', 'C')
+
+    q = []
+    parent = {}
+    for r in range(board.size):
+        if is_road(r, 0):
+            q.append((r, 0))
+            parent[(r, 0)] = None
+    idx = 0
+    while idx < len(q):
+        r, c = q[idx]
+        idx += 1
+        if c == board.size - 1:
+            path, cur = set(), (r, c)
+            while cur is not None:
+                path.add(cur)
+                cur = parent[cur]
+            return path
+        for nr, nc in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):
+            if 0 <= nr < board.size and 0 <= nc < board.size and (nr, nc) not in parent and is_road(nr, nc):
+                parent[(nr, nc)] = (r, c)
+                q.append((nr, nc))
+
+    q = []
+    parent = {}
+    for c in range(board.size):
+        if is_road(0, c):
+            q.append((0, c))
+            parent[(0, c)] = None
+    idx = 0
+    while idx < len(q):
+        r, c = q[idx]
+        idx += 1
+        if r == board.size - 1:
+            path, cur = set(), (r, c)
+            while cur is not None:
+                path.add(cur)
+                cur = parent[cur]
+            return path
+        for nr, nc in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):
+            if 0 <= nr < board.size and 0 <= nc < board.size and (nr, nc) not in parent and is_road(nr, nc):
+                parent[(nr, nc)] = (r, c)
+                q.append((nr, nc))
+
+    return set()
+
+
+def _touched_squares(move):
+    if move is None:
+        return set()
+    if move[0] == 'place':
+        return {(move[1], move[2])}
+    _, r, c, (dr, dc), drops = move
+    pts = {(r, c)}
+    cr, cc = r, c
+    for _ in drops:
+        cr += dr
+        cc += dc
+        pts.add((cr, cc))
+    return pts
 
 
 class TakGUI:
-    def __init__(self, root: tk.Tk):
+    def __init__(self, root: tk.Tk, initial_tps: str | None = None):
         self.root = root
-        self.root.title("Tak Board Game")
-        self.root.minsize(760, 530)
+        self.root.title("Tak Board Game — Minimax & Alpha-Beta AI")
+        self.root.minsize(820, 580)
 
-        self.canvas_px = 500
+        self.canvas_px = 520
         self.size_var = tk.IntVar(value=5)
         self.depth_var = tk.IntVar(value=2)
+        self.algo_var = tk.BooleanVar(value=True)   # True -> Alpha-Beta, False -> Minimax
+        self.heur_var = tk.IntVar(value=1)          # 1 -> H1 (Road Dist), 2 -> H2 (Piece/Stack)
         self.piece_var = tk.StringVar(value='F')
 
         self.board = Board(5)
         self.legal_moves = []
         self.move_state = None
         self.inspected_rc = None
+        self.last_move_squares = set()
+        self.winning_road_squares = set()
 
         self.ai_thinking = False
         self.ai_result = None
@@ -28,7 +98,10 @@ class TakGUI:
         self.game_id = 0
 
         self._build_layout()
-        self.new_game()
+        if initial_tps:
+            self.load_tps_position(initial_tps)
+        else:
+            self.new_game()
 
     def _build_layout(self):
         self.canvas = tk.Canvas(
@@ -44,59 +117,105 @@ class TakGUI:
         self.canvas.bind('<Button-3>', lambda e: self.cancel_stack_move())
         self.canvas.bind('<Configure>', self.on_canvas_resize)
 
-        self.sidebar = tk.Frame(self.root, width=250, padx=10, pady=10)
+        self.sidebar = tk.Frame(self.root, width=310, padx=10, pady=8)
         self.sidebar.pack(side=tk.RIGHT, fill=tk.Y)
         self.sidebar.pack_propagate(False)
 
-        tk.Label(self.sidebar, text="Board Size:", font=('Arial', 10, 'bold')).pack(anchor='w')
-        size_frame = tk.Frame(self.sidebar)
-        size_frame.pack(anchor='w', pady=(0, 8))
-        tk.Radiobutton(size_frame, text="5x5", variable=self.size_var, value=5, command=self.new_game).pack(side=tk.LEFT)
-        tk.Radiobutton(size_frame, text="6x6", variable=self.size_var, value=6, command=self.new_game).pack(side=tk.LEFT)
+        # --- Board Size & AI Depth ---
+        top_row = tk.Frame(self.sidebar)
+        top_row.pack(fill=tk.X, pady=(0, 4))
 
-        tk.Label(self.sidebar, text="AI Depth:", font=('Arial', 10, 'bold')).pack(anchor='w')
-        depth_frame = tk.Frame(self.sidebar)
-        depth_frame.pack(anchor='w', pady=(0, 8))
+        size_col = tk.Frame(top_row)
+        size_col.pack(side=tk.LEFT, anchor='w')
+        tk.Label(size_col, text="Board Size:", font=('Arial', 9, 'bold')).pack(anchor='w')
+        size_btns = tk.Frame(size_col)
+        size_btns.pack(anchor='w')
+        tk.Radiobutton(size_btns, text="5x5", variable=self.size_var, value=5, command=self.new_game).pack(side=tk.LEFT)
+        tk.Radiobutton(size_btns, text="6x6", variable=self.size_var, value=6, command=self.new_game).pack(side=tk.LEFT)
+
+        depth_col = tk.Frame(top_row)
+        depth_col.pack(side=tk.RIGHT, anchor='e')
+        tk.Label(depth_col, text="AI Depth:", font=('Arial', 9, 'bold')).pack(anchor='w')
+        depth_btns = tk.Frame(depth_col)
+        depth_btns.pack(anchor='w')
         for d in (1, 2, 3):
-            tk.Radiobutton(depth_frame, text=str(d), variable=self.depth_var, value=d).pack(side=tk.LEFT)
+            tk.Radiobutton(depth_btns, text=str(d), variable=self.depth_var, value=d).pack(side=tk.LEFT)
 
-        tk.Label(self.sidebar, text="Place Piece:", font=('Arial', 10, 'bold')).pack(anchor='w')
+        # --- Search Algorithm ---
+        tk.Label(self.sidebar, text="Search Algorithm:", font=('Arial', 9, 'bold')).pack(anchor='w')
+        algo_frame = tk.Frame(self.sidebar)
+        algo_frame.pack(anchor='w', pady=(0, 4))
+        tk.Radiobutton(algo_frame, text="Alpha-Beta Pruning", variable=self.algo_var, value=True).pack(side=tk.LEFT)
+        tk.Radiobutton(algo_frame, text="Minimax", variable=self.algo_var, value=False).pack(side=tk.LEFT)
+
+        # --- Heuristic Function ---
+        tk.Label(self.sidebar, text="Heuristic Function:", font=('Arial', 9, 'bold')).pack(anchor='w')
+        heur_frame = tk.Frame(self.sidebar)
+        heur_frame.pack(anchor='w', pady=(0, 4))
+        tk.Radiobutton(heur_frame, text="H1 (Road Dist)", variable=self.heur_var, value=1).pack(side=tk.LEFT)
+        tk.Radiobutton(heur_frame, text="H2 (Piece/Stack)", variable=self.heur_var, value=2).pack(side=tk.LEFT)
+
+        # --- Place Piece ---
+        tk.Label(self.sidebar, text="Place Piece:", font=('Arial', 9, 'bold')).pack(anchor='w')
         piece_frame = tk.Frame(self.sidebar)
-        piece_frame.pack(anchor='w', pady=(0, 8))
+        piece_frame.pack(anchor='w', pady=(0, 6))
         tk.Radiobutton(piece_frame, text="Flat", variable=self.piece_var, value='F').pack(side=tk.LEFT)
         tk.Radiobutton(piece_frame, text="Wall", variable=self.piece_var, value='S').pack(side=tk.LEFT)
         tk.Radiobutton(piece_frame, text="Capstone", variable=self.piece_var, value='C').pack(side=tk.LEFT)
 
-        tk.Button(self.sidebar, text="New Game", width=24, command=self.new_game).pack(pady=(4, 10))
+        tk.Button(self.sidebar, text="New Game", width=32, command=self.new_game).pack(pady=(0, 8))
 
-        self.reserves_label = tk.Label(self.sidebar, text="", justify=tk.LEFT, font=('Arial', 9))
-        self.reserves_label.pack(anchor='w', pady=(0, 8))
+        # --- Reserves & Turn Status ---
+        self.reserves_label = tk.Label(self.sidebar, text="", justify=tk.LEFT, font=('Arial', 8))
+        self.reserves_label.pack(anchor='w', pady=(0, 4))
 
         self.status_label = tk.Label(
             self.sidebar,
             text="",
             justify=tk.LEFT,
-            wraplength=225,
+            wraplength=285,
             fg='#1E3A8A',
             font=('Arial', 9, 'bold')
         )
-        self.status_label.pack(anchor='w', pady=(0, 8))
+        self.status_label.pack(anchor='w', pady=(0, 4))
 
         self.action_frame = tk.Frame(self.sidebar)
-        self.action_frame.pack(anchor='w', fill=tk.X, pady=(0, 8))
+        self.action_frame.pack(anchor='w', fill=tk.X, pady=(0, 6))
 
+        # --- Stack Inspector ---
         tk.Label(self.sidebar, text="Selected Stack (bottom -> top):", font=('Arial', 9, 'bold')).pack(anchor='w')
-        self.stack_listbox = tk.Listbox(self.sidebar, height=7, width=28, font=('Courier', 9))
-        self.stack_listbox.pack(anchor='w', pady=(2, 6))
+        self.stack_listbox = tk.Listbox(self.sidebar, height=7, width=35, font=('Courier', 9))
+        self.stack_listbox.pack(anchor='w', fill=tk.X, pady=(2, 6))
 
         hint = (
-            "Stack Controls:\n"
-            "• Click stack to pick up\n"
-            "• Click stack again to leave 1 behind\n"
-            "• Click green squares 1-by-1 to drop\n"
-            "• Right-click to cancel"
+            "Controls: Click empty square to place | Click stack to carry\n"
+            "(click again to leave 1) | Click green/yellow to drop | Right-click cancel"
         )
-        tk.Label(self.sidebar, text=hint, justify=tk.LEFT, fg='#475569', font=('Arial', 8)).pack(anchor='w')
+        tk.Label(self.sidebar, text=hint, justify=tk.LEFT, fg='#475569', font=('Arial', 7)).pack(anchor='w')
+
+    def load_tps_position(self, raw_tps: str):
+        loaded = Board.from_tps(raw_tps.strip())
+        self.game_id += 1
+        self.ai_thinking = False
+        self.ai_result = None
+        self.size_var.set(loaded.size)
+        self.board = loaded
+        self.legal_moves = generate_moves(self.board)
+        self.move_state = None
+        self.inspected_rc = None
+        self.last_move_squares = set()
+        self.winning_road_squares = set()
+        self.game_over = False
+        self.status_label.config(fg='#1E3A8A')
+        self.update_action_buttons()
+        self.update_stack_viewer(None)
+        self.redraw()
+
+        if self.check_end_of_game():
+            self.redraw()
+            return
+        if self.board.turn == 'B':
+            self.start_ai_turn()
 
     def on_canvas_resize(self, event):
         new_px = max(300, min(event.width, event.height))
@@ -113,7 +232,10 @@ class TakGUI:
         self.legal_moves = generate_moves(self.board)
         self.move_state = None
         self.inspected_rc = None
+        self.last_move_squares = set()
+        self.winning_road_squares = set()
         self.game_over = False
+        self.status_label.config(fg='#1E3A8A')
         self.update_action_buttons()
         self.update_stack_viewer(None)
         self.redraw()
@@ -244,7 +366,7 @@ class TakGUI:
             board_ref = self.board
         self.stack_listbox.delete(0, tk.END)
         if rc is None:
-            self.stack_listbox.insert(tk.END, "(click a square)")
+            self.stack_listbox.insert(tk.END, "(click any square to inspect)")
             return
         r, c = rc
         stack = board_ref.grid[r][c]
@@ -301,7 +423,11 @@ class TakGUI:
                 outline = '#5C4033'
                 width = 1
 
-                if self.move_state is not None and self.move_state['origin'] == (r, c) and self.move_state['dir'] is None:
+                if (r, c) in self.winning_road_squares:
+                    bg = '#FDE047'
+                    outline = '#B45309'
+                    width = 3
+                elif self.move_state is not None and self.move_state['origin'] == (r, c) and self.move_state['dir'] is None:
                     bg = '#DBEAFE'
                     outline = '#1D4ED8'
                     width = 3
@@ -309,6 +435,9 @@ class TakGUI:
                     action = targets[(r, c)]
                     bg = '#FEF08A' if action == 'drop_here' else '#BBF7D0'
                     outline = '#15803D'
+                    width = 3
+                elif (r, c) in self.last_move_squares:
+                    outline = '#D97706'
                     width = 3
 
                 self.canvas.create_rectangle(x1, y1, x2, y2, fill=bg, outline=outline, width=width)
@@ -359,13 +488,14 @@ class TakGUI:
 
         self.reserves_label.config(
             text=(
-                f"Board: {size}x{size} | Ply: {self.board.ply}\n"
-                f"White (You) -> Stones: {self.board.stones['W']} | Caps: {self.board.caps['W']}\n"
-                f"Black (AI)  -> Stones: {self.board.stones['B']} | Caps: {self.board.caps['B']}"
+                f"Board: {size}x{size} | Ply: {self.board.ply} | Turn: {'White' if self.board.turn == 'W' else 'Black (AI)'}\n"
+                f"White (You) -> Stones: {self.board.stones['W']:2d} | Caps: {self.board.caps['W']}\n"
+                f"Black (AI)  -> Stones: {self.board.stones['B']:2d} | Caps: {self.board.caps['B']}"
             )
         )
 
         if not self.game_over and not self.ai_thinking:
+            self.status_label.config(fg='#1E3A8A')
             if self.move_state is not None:
                 rem = self.move_state['carry'] - sum(self.move_state['drops'])
                 if self.move_state['dir'] is None:
@@ -374,10 +504,10 @@ class TakGUI:
                     )
                 else:
                     self.status_label.config(
-                        text=f"{rem} piece(s) left in hand: click yellow square to drop another here, or green to step forward."
+                        text=f"{rem} piece(s) left: click yellow square to drop more here, or green to step forward."
                     )
             elif self.board.ply < 2:
-                self.status_label.config(text="Your turn (W): First turn places opponent's Flat!")
+                self.status_label.config(text="Your turn (W): Opening turn places opponent's Flat!")
             else:
                 self.status_label.config(text="Your turn (White)")
 
@@ -452,8 +582,7 @@ class TakGUI:
             if candidate in self.legal_moves:
                 self.apply_human_move(candidate)
             else:
-                self.status_label.config(text=f"Cannot place {kind} there (check reserves).")
-                self.redraw()
+                self.status_label.config(text=f"Cannot place {kind} there (check reserves).", fg='#B91C1C')
             return
 
         if stack[-1][0] == self.board.turn:
@@ -468,17 +597,19 @@ class TakGUI:
                 }
                 self.update_action_buttons()
             else:
-                self.status_label.config(text="No legal stack moves from that square.")
+                self.status_label.config(text="No legal stack moves from that square.", fg='#B91C1C')
         self.redraw()
 
     def apply_human_move(self, move):
         self.board = apply_move(self.board, move)
+        self.last_move_squares = _touched_squares(move)
         self.move_state = None
         self.update_action_buttons()
         self.legal_moves = generate_moves(self.board)
         self.redraw()
 
         if self.check_end_of_game():
+            self.redraw()
             return
 
         self.start_ai_turn()
@@ -487,16 +618,18 @@ class TakGUI:
         winner = check_winner(self.board)
         if winner is not None:
             self.game_over = True
+            if winner in ('W', 'B'):
+                self.winning_road_squares = _find_winning_road(self.board, winner)
             if winner == 'draw':
-                self.status_label.config(text="Game Over: Draw!")
+                self.status_label.config(text="Game Over: Draw!", fg='#1E3A8A')
             elif winner == 'W':
-                self.status_label.config(text="Game Over: White (You) Wins!")
+                self.status_label.config(text="Game Over: White (You) Wins!", fg='#15803D')
             else:
-                self.status_label.config(text="Game Over: Black (AI) Wins!")
+                self.status_label.config(text="Game Over: Black (AI) Wins!", fg='#B91C1C')
             return True
         if self.board.ply >= 300:
             self.game_over = True
-            self.status_label.config(text="Game Over: Draw (300 plies)!")
+            self.status_label.config(text="Game Over: Draw (300 plies)!", fg='#1E3A8A')
             return True
         return False
 
@@ -504,14 +637,19 @@ class TakGUI:
         self.ai_thinking = True
         self.ai_result = None
         current_game_id = self.game_id
-        self.status_label.config(text="AI is thinking...")
+
+        depth = self.depth_var.get()
+        use_ab = self.algo_var.get()
+        heur = self.heur_var.get()
+        algo_name = "Alpha-Beta" if use_ab else "Minimax"
+
+        self.status_label.config(text=f"AI thinking ({algo_name}, H{heur}, Depth {depth})...", fg='#1E3A8A')
         self.root.update_idletasks()
 
         board_copy = self.board.copy()
-        depth = self.depth_var.get()
 
         def worker():
-            res = best_move(board_copy, depth)
+            res = ai.best_move(board_copy, depth, use_alphabeta=use_ab, heuristic=heur)
             if self.game_id == current_game_id:
                 self.ai_result = res
 
@@ -529,18 +667,22 @@ class TakGUI:
         self.ai_thinking = False
         if self.ai_result is not None:
             self.board = apply_move(self.board, self.ai_result)
+            self.last_move_squares = _touched_squares(self.ai_result)
             self.legal_moves = generate_moves(self.board)
             if self.ai_result[0] == 'place':
                 self.update_stack_viewer((self.ai_result[1], self.ai_result[2]))
-        self.redraw()
         self.check_end_of_game()
+        self.redraw()
 
 
-def launch_gui():
+def launch_gui(initial_tps: str | None = None):
     root = tk.Tk()
-    TakGUI(root)
+    TakGUI(root, initial_tps=initial_tps)
     root.mainloop()
 
 
 if __name__ == "__main__":
-    launch_gui()
+    tps_arg = None
+    if len(sys.argv) >= 3 and sys.argv[1] == "--tps":
+        tps_arg = sys.argv[2]
+    launch_gui(initial_tps=tps_arg)

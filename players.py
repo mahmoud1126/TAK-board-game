@@ -28,11 +28,7 @@ def human_player(board):
 
 
 def make_ai_player(depth=2, use_alphabeta=True, heuristic=1):
-    try:
-        from ai import best_move
-    except ImportError:
-        print("Warning: ai.py (Team C) not found - AI player falls back to random moves.")
-        return random_player
+    from ai import best_move
 
     def player(board):
         return best_move(board, depth, use_alphabeta, heuristic)

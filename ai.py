@@ -127,7 +127,6 @@ def evaluate_1 (board , me ):
 
 
 NODES_VISITED = 0
-LAST_SCORE = 0
 
 def run_heuristic(board, me, heuristic=1):
     if heuristic == 1:
@@ -233,7 +232,7 @@ def alphabeta(board, depth, alpha, beta, me, heuristic=1):
 
 
 def best_move(board, depth, use_alphabeta=True, heuristic=1):
-    global LAST_SCORE
+
 
     me = board.turn
     moves = generate_moves(board)
@@ -256,5 +255,5 @@ def best_move(board, depth, use_alphabeta=True, heuristic=1):
             best_score = score 
             chosen = mv 
 
-    LAST_SCORE = best_score
+
     return chosen 
