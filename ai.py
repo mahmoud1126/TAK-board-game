@@ -232,8 +232,6 @@ def alphabeta(board, depth, alpha, beta, me, heuristic=1):
 
 
 def best_move(board, depth, use_alphabeta=True, heuristic=1):
-
-
     me = board.turn
     moves = generate_moves(board)
 
@@ -254,6 +252,5 @@ def best_move(board, depth, use_alphabeta=True, heuristic=1):
         if score > best_score :
             best_score = score 
             chosen = mv 
-
 
     return chosen 
