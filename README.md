@@ -5,6 +5,12 @@ A Python implementation of the abstract strategy game **Tak** (`5x5` and `6x6`),
 If you are new to Tak, this 5-minute video covers flat stones, standing walls, capstones, stack movement, and road wins:
 - [How to Play Tak (YouTube)](https://www.youtube.com/watch?v=E414WFmkzps)
 
+## Screenshots
+
+| Default 3D View | Rotated 3D Camera View |
+| :---: | :---: |
+| ![Tak 3D GUI — Default View](assets/gameplay-front-view.jpg) | ![Tak 3D GUI — Rotated View](assets/gameplay-rotated-view.jpg) |
+
 ## What's Inside
 
 - **Full `5x5` and `6x6` rule engine**: Supports the first-turn opponent flat rule (`ply < 2`), reserve tracking (21 stones + 1 capstone on `5x5`; 30 + 1 on `6x6`), stack carrying up to board size `N`, and capstone wall-flattening.
@@ -17,6 +23,7 @@ If you are new to Tak, this 5-minute video covers flat stones, standing walls, c
 
 ```text
 .
+├── assets/          # Gameplay screenshots for the README
 ├── main.py          # CLI entry point (Human vs AI, Visual GUI, AI vs Random, AI vs AI)
 ├── gui.py           # tkinter visual board, 3D stack bars, and threaded AI turn handler
 ├── board.py         # Board state, deep copy, ASCII printer, and TPS parser
@@ -94,7 +101,7 @@ Tak's branching factor grows quickly once stacks form (often 70+ legal moves per
 
 ## Documentation
 
-Full design notes, algorithm complexity analysis, literature review, and benchmark methodology are available in the [Project Documentation (Google Doc)](https://docs.google.com/document/d/1cwJxYthKxTRr03b2QjM0xk232glqMgvvLfaMCio68nQ/edit).
+Full design notes, algorithm complexity analysis, literature review, and benchmark methodology are available in the [Project Documentation (Google Doc)](https://docs.google.com/document/d/1OUUj4-K-3x-08TuS_OVPx5t8hBNSgjf_CGL1K88wZCQ/edit?tab=t.0#heading=h.qs2mhggj2yu6).
 
 ## Team
 
